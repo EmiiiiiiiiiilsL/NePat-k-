@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NePatīk!</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c8391f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><path d='M3 3H45V37H23L10 47V37H3Z' fill='%23c8391f'/><path d='M15 29Q24 19 33 29' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/><circle cx='17' cy='15' r='3' fill='white'/><circle cx='31' cy='15' r='3' fill='white'/></svg>">
+<style>
+:root{--bg:#fff;--fg:#1c1c1c;--mute:#666;--line:#ddd;--accent:#c8391f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--fg:#ededed;--mute:#a0a0a0;--line:#383838;--accent:#ff7a61;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px 16px 150px}
+.page{max-width:560px;margin:auto}
+h1{font-size:1.5rem}
+h2{font-size:1.1rem;margin:32px 0 12px}
+h3{font-size:.95rem}
+a{color:inherit}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:.85rem}
+.mono,.num{color:var(--mute);font-size:.85rem}
+nav{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-top:20px}
+button,input{font:inherit;font-size:.9rem;color:var(--fg)}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:2px;padding:8px 14px}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 0;color:var(--mute)}
+nav button[aria-selected=true]{border-color:var(--fg);color:var(--fg);font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea,input[type=time]{background:var(--bg);border:1px solid var(--line);border-radius:2px;padding:6px}
+textarea{width:100%;min-height:88px;padding:12px;font:inherit;color:var(--fg);resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:8px 0}
+#err{color:var(--accent);min-height:1.5em;font-size:.9rem}
+.box{border-top:1px solid var(--line);padding-top:20px;margin-top:32px}
+summary{cursor:pointer;font-weight:600}
+ol{list-style:none;padding:0}
+li{display:grid;grid-template-columns:1.6rem 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.txt,li .mono{display:block;overflow-wrap:anywhere}
+.stamp{white-space:nowrap;font-size:.85rem;padding:6px 10px}
+.stamp[aria-disabled=true]{background:var(--fg);border-color:var(--fg);color:var(--bg);cursor:default}
+.days{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap}
+.days button[aria-pressed=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.lead{margin-top:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.lead h3{color:var(--accent)}
+.lead p{font-size:1.5rem;font-weight:600;line-height:1.3;margin:6px 0;overflow-wrap:anywhere}
+.bar{padding:8px 0}
+.bar div:first-child{display:flex;justify-content:space-between;gap:12px}
+.track{height:4px;background:var(--line);margin-top:6px}
+.track i{display:block;height:100%;background:var(--fg)}
+.bar:first-child i{background:var(--accent)}
+.stats{display:flex;gap:32px;flex-wrap:wrap;margin-top:24px;color:var(--mute);font-size:.85rem}
+.stats b{display:block;color:var(--fg);font-size:1.25rem}
+#banner{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;background:var(--fg);color:var(--bg);border-radius:2px;padding:14px}
+#banner button{color:var(--bg)}
+#wait{text-align:center}
+.big{font-size:clamp(3.5rem,19vw,6.5rem);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+body{display:flex;flex-direction:column;justify-content:center;min-height:100vh;padding:24px 16px;text-align:center}
+body:has(#banner:not([hidden])){padding-bottom:180px}
+.page{width:100%}
+.meta,nav,.row,.days,.stats,.bar div:first-child{justify-content:center}
+textarea{text-align:center}
+li{display:flex;flex-direction:column;align-items:center;gap:6px}
+h1{display:flex;align-items:center;justify-content:center;gap:10px;font-size:2rem;letter-spacing:-.02em;margin-bottom:6px}
+h1 svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
+h1 circle{fill:currentColor;stroke:none}
+h1 .m{stroke:var(--accent)}
+.stamp:disabled{opacity:.35;cursor:default}
+button:disabled,textarea:disabled{opacity:.45;cursor:default}
+#reveal li{flex-direction:row;justify-content:space-between;gap:10px;padding:6px 0;text-align:left}
+#reveal .txt{flex:1;min-width:0;font-size:.9rem;line-height:1.35}
+#reveal .stamp{flex:none;padding:3px 8px;font-size:.8rem}
+#report .lead{margin-top:12px;padding-bottom:10px}
+#report .lead p{font-size:1.15rem;margin:2px 0}
+#report h2{font-size:1rem;margin:14px 0 4px}
+#report .bar{padding:4px 0;font-size:.9rem;text-align:left}
+#report .bar div:first-child{justify-content:space-between}
+#report .track{height:3px;margin-top:3px}
+#report .stats{margin-top:12px}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 5H43V35H23L12 44V35H5Z"/><path class="m" d="M16 28Q24 19 32 28"/><circle cx="17" cy="16" r="2.5"/><circle cx="31" cy="16" r="2.5"/></svg>NePatīk!</h1>
+  <div class="meta"><span id="date"></span></div>
+</header>
+<nav role="tablist">
+  <button role="tab" data-view="today">Šodien</button>
+  <button role="tab" data-view="summary">Rīta kopsavilkums</button>
+</nav>
+
+<main id="today">
+  <h2>NePatīk! iesniegšana no 8:00 līdz 20:59.</h2>
+  <p class="mono" id="l1"></p>
+  <p class="big" id="timer"></p>
+  <p id="total"></p>
+  <form id="form" novalidate>
+    <textarea id="text" maxlength="140" aria-label="Tavs ieraksts" aria-describedby="err"></textarea>
+    <div class="row"><span class="mono" id="count">0 / 140</span></div>
+    <p id="err" role="alert"></p>
+    <button class="primary">Iesniegt ierakstu</button>
+  </form>
+  <div id="done" hidden></div>
+  <section class="box">
+    <h2>Balso par šodienas biežākajām NePatīkām!</h2>
+    <p class="mono">No 21:00 līdz 00:00</p>
+    <p class="mono" id="l2"></p>
+    <p class="big" id="timer2"></p>
+    <div id="reveal"></div>
+  </section>
+  <section class="box">
+    <h2>Nākamais kopsavilkums būs redzams 8:00.</h2>
+    <p class="big" id="timer3"></p>
+  </section>
+</main>
+
+<main id="summary" hidden>
+  <div class="days" id="days"></div>
+  <div id="report"></div>
+</main>
+
+<details class="box" id="notify">
+  <summary>Ikdienas paziņojumi</summary>
+  <p>Atgādinājums pienāk 20:00, vakardienas rezultāti 08:00.</p>
+  <div class="row"><button class="primary" id="enable">Ieslēgt notifikācijas</button><span class="mono" id="perm" role="status"></span></div>
+  <div class="row"><button data-test="eve">Testēt vakara paziņojumu</button><button data-test="morn">Testēt rīta paziņojumu</button></div>
+  <p style="font-size:.85rem">Paziņojumi pienāk tikai, kamēr šī lapa ir atvērta. Fona paziņojumiem aizvērtā pārlūkā vajadzīgs Web Push (Service Worker un serveris) vai mobilā lietotne.</p>
+</details>
+</div>
+
+<div id="banner" role="status" hidden>
+  <p id="bannerText"></p>
+  <div class="row"><button id="bannerGo">Atvērt</button><button id="bannerClose">Aizvērt</button></div>
+</div>
+
+
+<script>
+const MONTHS='janvāris februāris marts aprīlis maijs jūnijs jūlijs augusts septembris oktobris novembris decembris'.split(' ');
+const WDAYS='Svētdiena Pirmdiena Otrdiena Trešdiena Ceturtdiena Piektdiena Sestdiena'.split(' ');
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const dayKey=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.toLocaleDateString('sv-SE')};
+const niceDate=k=>{const[,m,d]=k.split('-').map(Number);return `${d}. ${MONTHS[m-1]}`};
+const balsis=n=>`${n} ${n%10===1&&n%100!==11?'balss':'balsis'}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+/* ===== DATU SLĀNIS: Supabase/Firebase gadījumā aizstāj tikai "db" metodes ===== */
+function seed(){
+  const S=[
+   [['Slapjš sniegs, kas uzreiz pārvēršas brūnā putrā',14],['4. tramvajs kavējās 18 minūtes, un tad atnāca divi uzreiz',23],['Kafijas automāts paņēma naudu un iedeva tukšu krūzīti',17],['E-pasts ar tēmu “Steidzami”, kurā nebija nekā steidzama',11],['Kāds autobusā skaļi klausījās video',19],['Wi-Fi pazuda tieši videozvana vidū',8]],
+   [['Sastrēgums uz Vanšu tilta visu rītu',41],['Tumšs paliek jau pirms četriem pēcpusdienā',33],['Sapulce, kas varēja būt viens e-pasts',29],['Pašapkalpošanās kase trīsreiz sauca pārdevēju',16],['Dāvanu rindā kāds iespraucās priekšā',22],['Termoss solīja karstu kafiju, bet tā bija auksta',7]],
+   [['Ledus uz trotuāra un nevienas smilšu saujas',38],['Trolejbusa durvis aizvērās tieši deguna priekšā',27],['Telefons sāka atjaunināties, kad vajadzēja biļeti',21],['Kolēģis mikroviļņu krāsnī sildīja zivi',31],['Kurjers rakstīja, ka manis nav, lai gan sēdēju mājās',18]],
+   [['Lietus pūta horizontāli, un lietussargs padevās',26],['Stāvvietu meklēju ilgāk, nekā braucu',30],['Beidzās kafija, un to pamanīju tikai no rīta',35],['Parole jāmaina jau trešo reizi mēnesī',24],['Atskaite jāpārtaisa, jo mainījās veidne',12]]];
+  return{entries:S.flatMap((list,i)=>list.map(([text,votes],n)=>({id:`s${i}-${n}`,day:dayKey(-i),text,votes})))};
+}
+let mem;
+const load=()=>mem=read('nefilings.v1')||mem||seed();
+const save=()=>write('nefilings.v1',mem);
+const localDb={
+  async list(day){return load().entries.filter(e=>e.day===day)},
+  async add(entry){
+    if(getPhase()!==1)throw Error('Iesniegt var no 8:00 līdz 20:59.');
+    if(load().entries.some(e=>e.mine&&e.day===entry.day))throw Error('Šodien tu jau iesniedzi ierakstu.');
+    mem.entries.push(entry);save();
+  },
+  async vote(id){
+    const e=load().entries.find(e=>e.id===id);
+    if(!e||e.mine||e.voted||getPhase()!==2||e.day!==dayKey()||mem.entries.some(x=>x.day===e.day&&x.voted))return;
+    e.voted=true;e.votes++;save();
+  }
+};
+load();save();
+
+/* ===== SUPABASE (kopīgi dati; drošību nodrošina serverī, RLS politikas) ===== */
+// Project Settings → API: Project URL un anon public atslēga. Ja tukšs, lietotne darbojas lokāli.
+const SB_URL='https://xqkiixishgsypgpntfdt.supabase.co', SB_KEY='sb_publishable_5FJhOmDUyuxka_sJ1Ij64Q_mR55ZTCf';
+const sb=SB_URL?supabase.createClient(SB_URL,SB_KEY):null;
+let sbUid=null;
+// Anonīma sesija: katram pārlūkam ir savs lietotājs, bet bez konta. Serveris pārbauda auth.uid().
+async function me(){
+  if(sbUid)return sbUid;
+  const {data}=await sb.auth.getSession();
+  const s=data.session||(await sb.auth.signInAnonymously()).data.session;
+  return sbUid=s.user.id;
+}
+const sbDb={
+  async list(day){
+    const uid=await me();
+    const [r1,r2]=await Promise.all([
+      sb.from('entries').select('id,day,text,author').eq('day',day),
+      sb.from('votes').select('entry_id,uid').eq('day',day)]);
+    if(r1.error||r2.error)throw Error('Nav savienojuma ar serveri.');
+    const count={};r2.data.forEach(v=>count[v.entry_id]=(count[v.entry_id]||0)+1);
+    const mine=r2.data.find(v=>v.uid===uid);
+    return r1.data.map(e=>({id:e.id,day:e.day,text:e.text,votes:count[e.id]||0,mine:e.author===uid,voted:!!mine&&mine.entry_id===e.id}));
+  },
+  async add(entry){
+    const uid=await me();
+    const {error}=await sb.from('entries').insert({id:entry.id,day:entry.day,text:entry.text,author:uid});
+    if(error)throw Error(error.code==='23505'?'Šodien tu jau iesniedzi ierakstu.':error.code==='42501'?'Šobrīd iesniegt nevar, vai ieraksts neatbilst noteikumiem.':'Neizdevās iesniegt. Mēģini vēlreiz.');
+  },
+  async vote(id){
+    const uid=await me();
+    await sb.from('votes').insert({day:dayKey(),uid,entry_id:id}); // kļūda = jau nobalsots vai ārpus laika; render parādīs stāvokli
+  }
+};
+const db=sb?sbDb:localDb;
+
+/* ===== MODERĀCIJA ===== */
+// \b JavaScriptā neatpazīst ā, č, ē u.c., tāpēc lietotas Unicode vārdu robežas
+const RU=/(?<![\p{L}\p{N}])(privet|kak|nu|net|da|spasibo|ochen|bylo|horosho|poka|pochemu|davai|davaj|segodnya|nichego|tozhe|eto|chto|shto|pozhaluista)(?![\p{L}\p{N}])/iu;
+// Raksti šeit vārdus BEZ dubultiem burtiem (teksts pirms pārbaudes tiek saspiests)
+const BAD=/(?<!\p{L})(eban|zaeb|(po|o|a)hu[ji]|fuk(?!\p{L})|b[ļl]j?aha|dirst|pisies|nopis(?!\p{L})|peža(?!\p{L})|fuck|motherfuck|shit(?!ak)|bulshit|bitch|ashole|cunt|dick(?!ens)|huj|hui|pizd|na[hx]uj|pidar|pidor|eblan|jobany|jobt|blja[dt]?(?!\p{L})|bļa[dtģ]?(?!\p{L})|bļaģ|mudak|kurva|pimpi|dirs[aāuiī]|pežas|mauka(?!\p{L})|sūdīg|s[uū]d(s|i|u|a|ā|am|iem|us)?(?!\p{L}))/u;
+const RUDE=/(?<!\p{L})(idiot|kreti[nņ](?!g)|kretīn|debi[lļ]|debīl|stulb|tizl|dumi[ķk]|aunapier|mu[ļl][ķk](is|i|e|es|im|iem)(?!\p{L})|loh(s|i)?(?!\p{L})|lop(s|i)(?!\p{L})|c[uū]kas?(?!\p{L})|[eē]ze(lis|li|ļi)(?!\p{L})|maitas?(?!\p{L})|dra[nņ][kķ](is|e)(?!\p{L})|nelie(tis|te|ši)(?!\p{L})|izdzimte|su[ņn]ab[eē]rn|krop(lis|ļi)(?!\p{L})|dau[nņ](is|i)(?!\p{L})|psihs(?!\p{L})|bom[zž](is|i)(?!\p{L})|urlas?(?!\p{L})|kuces?(?!\p{L})|sterva|padauza|pederast|pedik(s|i)?(?!\p{L})|n[eē][ģg]er(is|i)|niger(s|i)?(?!\p{L})|fagot(?!\p{L})|ž[īi]d(s|i|u|am|iem)?(?!\p{L})|[cč]ig[aā]n|resnais(?!\p{L})|resnule|aizveries|nosprāgsti|nogalināšu|nositīšu|moron|stupid|dumbas|loser|retard|bastard|slut(?!\p{L})|whore|wtf(?!\p{L})|stfu(?!\p{L})|fck|durak|urod|chmo(?!\p{L})|gandon)/u;
+const squash=s=>s.replace(/(\p{L})\1+/gu,'$1');
+const normalize=s=>squash(s.toLowerCase().replace(/(?<=\p{L})!(?=\p{L})/gu,'i').replace(/[013457@$]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t','@':'a',$:'s'})[c]));
+// saliek kopā "i d i o t s" un "i.d.i.o.t.s"
+const join=s=>squash(s.replace(/(?<!\p{L})(\p{L})[\s.\-_*]+(?=\p{L}(?!\p{L}))/gu,'$1').replace(/(?<=\p{L})[.\-_*]+(?=\p{L})/gu,''));
+const NO='Šo ierakstu nevar iesniegt. Pārraksti to.';
+function moderate(t){
+  const letters=t.match(/\p{L}/gu)||[];
+  const upper=letters.filter(c=>c!==c.toLowerCase()).length;
+  const n=[...t].length;
+  if(n<4||n>140)return 'Ierakstam jābūt 4–140 simbolus garam.';
+  if(/[\u0400-\u04FF]/.test(t))return NO;
+  if(/http|www|\.(lv|com)(?!\p{L})|[^\s@]+@[^\s@]+\.\p{L}{2,}/iu.test(t))return NO;
+  if(!letters.length)return NO;
+  if(/(.)\1{3,}/u.test(t))return NO;
+  if(letters.length>=6&&upper/letters.length>.7)return NO;
+  if(RU.test(t))return NO;
+  const v=normalize(t);
+  if([v,join(v)].some(x=>BAD.test(x)||RUDE.test(x))||/\p{L}(\*{2,}|\*\p{L})/u.test(t))return NO;
+  return '';
+}
+
+/* ===== SKATI ===== */
+let sel=1,today=dayKey();
+function header(){
+  const d=new Date();
+  $('#date').textContent=`${WDAYS[d.getDay()]}, ${d.getFullYear()}. gada ${niceDate(today)}`;
+}
+async function renderToday(){
+  const all=await db.list(today), mine=all.find(e=>e.mine), ph=getPhase(), n=all.length;
+  const open=ph===1;
+  $('#form').hidden=open&&!!mine;
+  $('#text').disabled=$('#form .primary').disabled=!open;
+  $('#text').placeholder=open?'Kas šodien nepatika?':'Šobrīd iesniegšana ir slēgta';
+  if(!open){$('#text').value='';$('#count').textContent='0 / 140';$('#err').textContent=''}
+  $('#done').hidden=ph!==1||!mine;
+  if(mine)$('#done').innerHTML=`<h3>Tavs šodienas ieraksts ir pieņemts</h3><p class="txt">${esc(mine.text)}</p>`;
+  $('#total').textContent=ph===0?'':`${n} ${n%10===1&&n%100!==11?'ieraksts':'ieraksti'}`;
+  const picked=all.some(e=>e.voted);
+  const items=all.filter(e=>!e.mine).map(e=>`<li><span class="txt">${esc(e.text)}</span><button class="stamp" data-vote="${esc(e.id)}" ${e.voted?'aria-disabled="true"':picked?'disabled':''}>${e.voted?'Nobalsots':'+1 Man arī'}</button></li>`).join('');
+  $('#reveal').innerHTML=ph!==2?'':`<p>Vari balsot tikai par vienu lietu.</p>${items?`<ol>${items}</ol>`:'<p>Šodien nav citu ierakstu.</p>'}`;
+}
+function report(entries){
+  if(!entries.length)return '<h2>Šajā dienā ierakstu nebija</h2>';
+  const l=[...entries].sort((a,b)=>b.votes-a.votes), max=l[0].votes||1, total=l.reduce((s,e)=>s+e.votes,0);
+  return `<article class="lead"><h3>#1 dienas lielākā nepatika</h3><p>${esc(l[0].text)}</p><span class="mono">${balsis(l[0].votes)}</span></article>
+  <h2>Top 5</h2><div>${l.slice(0,5).map((e,i)=>`<div class="bar"><div><span>${i+1}. ${esc(e.text)}</span><span class="mono">${e.votes}</span></div><div class="track"><i style="width:${e.votes/max*100}%"></i></div></div>`).join('')}</div>
+  <div class="stats"><div><b>${l.length}</b>ieraksti</div><div><b>${total}</b>balsis</div></div>`;
+}
+async function renderSummary(){
+  $('#days').innerHTML=[1,2,3].map(i=>`<button data-day="${i}" aria-pressed="${i===sel}">${i===1?'Vakar, ':''}${niceDate(dayKey(-i))}</button>`).join('');
+  $('#report').innerHTML=sel===1&&getPhase()===0?'<h2>Vakardienas rezultāti parādīsies 8:00</h2>':report(await db.list(dayKey(-sel)));
+}
+function show(v){
+  $$('main').forEach(m=>m.hidden=m.id!==v);
+  $$('[data-view]').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v));
+  v==='today'?renderToday():renderSummary();
+}
+
+/* ===== ATKLĀŠANA 21:00 ===== */
+const OPEN=8, REVEAL=21;
+const getPhase=()=>{const h=new Date().getHours();return h<OPEN?0:h<REVEAL?1:2};
+let phase=getPhase();
+function left(hour){
+  const end=new Date();end.setHours(hour,0,0,0);
+  if(end<=Date.now())end.setDate(end.getDate()+1);
+  const s=Math.ceil((end-Date.now())/1000);
+  return [s/3600,s%3600/60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
+}
+function countdown(){
+  const ph=getPhase();
+  $('#l1').textContent=ph===1?'Iesniegšana noslēgsies pēc':'Iesniegšana atvērsies pēc';
+  $('#timer').textContent=left(ph===1?REVEAL:OPEN);
+  $('#l2').textContent=ph===2?'Balsošana noslēgsies pēc':'Balsošana sāksies pēc';
+  $('#timer2').textContent=left(ph===2?24:REVEAL);
+  $('#timer3').textContent=left(OPEN);
+  if(phase!==ph){phase=ph;today=dayKey();header();show($('#today').hidden?'summary':'today')}
+}
+
+/* ===== PAZIŅOJUMI ===== */
+const TIMES={eve:'20:00',morn:'08:00'}, cfg={sent:{},...read('nefilings.notify')};
+const saveCfg=()=>write('nefilings.notify',cfg);
+const supported='Notification' in window;
+let target='today';
+function permText(){
+  $('#perm').textContent=!supported?'Pārlūks neatbalsta, būs tikai baneris':{granted:'Ieslēgtas',denied:'Bloķētas, būs tikai baneris',default:'Vēl nav ieslēgtas'}[Notification.permission];
+}
+const EVE=[
+  'Kas tev šodien sabojāja omu? Tev ir 1 stunda, lai to pateiktu.',
+  'Neej gulēt ar to sevī. Laid ārā līdz 21:00.',
+  'Šodien viss bija ideāli? Neticam. Aizveramies 21:00.',
+  'Tramvajs, kolēģis vai slapjas zeķes? Izvēlies vienu līdz 21:00.'
+];
+const one=n=>n%10===1&&n%100!==11;
+const MORN=[
+  n=>`${n} ${one(n)?'cilvēkam':'cilvēkiem'} vakar krita uz nerviem viens un tas pats. Uzmini, kas.`,
+  n=>`Viena lieta vakar savāca ${n} ${one(n)?'balsi':'balsis'}. Vai uzminēsi, kura?`,
+  ()=>'Vakardienas kaitinātājs Nr. 1 ir zināms. Uzdrīksties paskatīties?',
+  ()=>'Tu nebiji vienīgais, kam vakar kaut kas riebās. Paskaties, kas uzvarēja.'
+];
+async function notify(kind,test){
+  const i=test??Math.floor(Date.parse(today)/864e5), pick=list=>list[i%list.length];
+  const view=kind==='eve'?'today':'summary';
+  let msg;
+  if(kind==='eve'){
+    const sent=test===undefined&&(await db.list(today)).some(e=>e.mine);
+    msg=sent?'Tavs NePatīk! ir iekšā. 21:00 uzzināsi, kas tracināja pārējos.':pick(EVE);
+  }else{
+    const[w]=(await db.list(dayKey(-1))).sort((a,b)=>b.votes-a.votes);
+    msg=w?pick(w.votes?MORN:MORN.slice(2))(w.votes):'Vakar bija aizdomīgi klusi. Šodien to labosim?';
+  }
+  target=view;$('#bannerText').textContent=msg;$('#banner').hidden=false;
+  if(supported&&Notification.permission==='granted'){
+    try{const n=new Notification('NePatīk!',{body:msg,tag:'nefilings-'+kind});n.onclick=()=>{window.focus();open_(view);n.close()}}
+    catch{$('#perm').textContent='Šī ierīce atļauj tikai baneri'}
+  }
+}
+function open_(view){if(view==='summary')sel=1;show(view);$('#banner').hidden=true;scrollTo(0,0)}
+function tick(){
+  if(today!==dayKey()){today=dayKey();header();show($('#today').hidden?'summary':'today')}
+  const now=new Date().toTimeString().slice(0,5);
+  const due={eve:now>=TIMES.eve&&now<'21:00',morn:now>=TIMES.morn&&now<TIMES.eve};
+  for(const k in due)if(due[k]&&cfg.sent[k]!==today){cfg.sent[k]=today;saveCfg();notify(k)}
+}
+
+/* ===== NOTIKUMI ===== */
+$('#text').oninput=e=>{$('#count').textContent=`${e.target.value.length} / 140`;$('#err').textContent=''};
+$('#form').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('#text').value.normalize('NFC').trim().replace(/\s+/g,' ');
+  const error=moderate(text);
+  $('#err').textContent=error;
+  if(error)return;
+  try{await db.add({id:crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+Math.random().toString(36).slice(2),day:dayKey(),text,votes:0,mine:true})}
+  catch(x){$('#err').textContent=x.message}
+  renderToday();
+};
+let tries=0;
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const{view,vote,day,test}=b.dataset;
+  if(view)show(view);
+  if(vote){await db.vote(vote);await renderToday();$(`[data-vote="${vote}"]`)?.focus()}
+  if(day){sel=+day;renderSummary()}
+  if(test)notify(test,tries++);
+});
+$('#enable').onclick=async()=>{if(supported)try{await Notification.requestPermission()}catch{}permText()};
+$('#bannerGo').onclick=()=>open_(target);
+$('#bannerClose').onclick=()=>$('#banner').hidden=true;
+
+header();permText();show('today');tick();setInterval(tick,20000);
+countdown();setInterval(countdown,1000);
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
