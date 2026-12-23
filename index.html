@@ -202,7 +202,8 @@ const sbDb={
   async add(entry){
     const uid=await me();
     const {error}=await sb.from('entries').insert({id:entry.id,day:entry.day,text:entry.text,author:uid});
-    if(error)throw Error(error.code==='23505'?'Šodien tu jau iesniedzi ierakstu.':error.code==='42501'?'Šobrīd iesniegt nevar, vai ieraksts neatbilst noteikumiem.':'Neizdevās iesniegt. Mēģini vēlreiz.');
+    if(error&&error.code==='23505'){write('nefilings.sent',dayKey());return}
+    if(error)throw Error(error.code==='42501'?'Šobrīd iesniegt nevar, vai ieraksts neatbilst noteikumiem.':'Neizdevās iesniegt. Mēģini vēlreiz.');
   },
   async vote(id){
     const uid=await me();
@@ -247,13 +248,16 @@ function header(){
 async function renderToday(){
   const all=await db.list(today), mine=all.find(e=>e.mine), ph=getPhase(), n=all.length;
   const open=ph===1;
-  $('#form').hidden=open&&!!mine;
+  const sent=!!mine||read('nefilings.sent')===today;
+  $('#form').hidden=open&&sent;
   $('#text').disabled=$('#form .primary').disabled=!open;
   $('#text').placeholder=open?'Kas šodien nepatika?':'Šobrīd iesniegšana ir slēgta';
   if(!open){$('#text').value='';$('#count').textContent='0 / 140';$('#err').textContent=''}
-  $('#done').hidden=ph!==1||!mine;
-  if(mine)$('#done').innerHTML=`<h3>Tavs šodienas ieraksts ir pieņemts</h3><p class="txt">${esc(mine.text)}</p>`;
-  $('#total').textContent=ph===0?'':`${n} ${n%10===1&&n%100!==11?'ieraksts':'ieraksti'}`;
+  const cnt=`${n} ${n%10===1&&n%100!==11?'ieraksts':'ieraksti'}`;
+  $('#done').hidden=!sent;
+  if(sent)$('#done').innerHTML=`<h3>Paldies! NePatika iesniegta.</h3><p class="mono">Šodien kopā: ${cnt}</p>`;
+  $('#total').hidden=sent;
+  $('#total').textContent=ph===0?'':cnt;
   const picked=all.some(e=>e.voted);
   const items=all.filter(e=>!e.mine).map(e=>`<li><span class="txt">${esc(e.text)}</span><button class="stamp" data-vote="${esc(e.id)}" ${e.voted?'aria-disabled="true"':picked?'disabled':''}>${e.voted?'Nobalsots':'+1 Man arī'}</button></li>`).join('');
   $('#reveal').innerHTML=ph!==2?'':`<p>Vari balsot tikai par vienu lietu.</p>${items?`<ol>${items}</ol>`:'<p>Šodien nav citu ierakstu.</p>'}`;
@@ -349,7 +353,7 @@ $('#form').onsubmit=async e=>{
   const error=moderate(text);
   $('#err').textContent=error;
   if(error)return;
-  try{await db.add({id:crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+Math.random().toString(36).slice(2),day:dayKey(),text,votes:0,mine:true})}
+  try{await db.add({id:crypto.randomUUID?crypto.randomUUID():'u'+Date.now()+Math.random().toString(36).slice(2),day:dayKey(),text,votes:0,mine:true});write('nefilings.sent',dayKey())}
   catch(x){$('#err').textContent=x.message}
   renderToday();
 };
